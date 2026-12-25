@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packet-analyzer-dpi"
+version = "1.0.0"
+description = "Pure-Python port of the C++ Packet Analyzer and Multi-threaded Deep Packet Inspection (DPI) Engine."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+packet-analyzer = "main:main"
+dpi-engine = "main_dpi:main"
+dpi-mt = "dpi_mt:main"
+dpi-working = "main_working:main"
+dpi-simple = "main_simple:main"
