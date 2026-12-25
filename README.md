@@ -82,6 +82,23 @@ python dpi_mt.py test_dpi.pcap output.pcap --block-app YouTube --block-ip 192.16
 python -m unittest discover -s tests -v
 ```
 
+## Porting Status & Caveats
+
+All C++ library modules and all 5 CLI entrypoints from the original repository are ported to pure Python.
+
+### Improvements over the C++ Original
+- **Balanced LB → FP hashing**: Mixes the five-tuple hash before the second-level modulo in `LoadBalancer._select_fp` (and `dpi_mt.py`) so traffic spreads across all FP threads instead of leaving `FP1`/`FP2` idle when `num_lbs == fps_per_lb == 2`.
+- **Boundary-checked domain classification**: Matches short domains (`x.com`, `t.co`, `fb.com`, `meta.com`, `wa.me`) on domain boundaries so `www.netflix.com` classifies as `Netflix` and `www.microsoft.com` classifies as `Microsoft` rather than `Twitter/X`.
+- **Implemented `SNIExtractor.extract_extensions()`**: Parses all TLS Client Hello extensions instead of returning an empty list.
+- **Safer QUIC slicing & deterministic shutdown**: Guards the `QUICSNIExtractor` slice index against underflow and drains pipeline queues before stopping workers.
+- **Windows UTF-8 console support**: Reconfigures stdout to UTF-8 on CLI entrypoints so box-drawing reports render cleanly.
+
+### Intentional Omissions & Notes
+- `include/platform.h` is not needed in Python because `struct` handles byte order natively.
+- `WINDOWS_SETUP.md` (C++/CMake setup guide) and compiled binaries/generated `.pcap` artifacts are excluded.
+- **Same unused pieces as C++**: `QUICSNIExtractor` is implemented in `dpi/sni_extractor.py` but not wired into `FastPathProcessor`, and `--verbose` is accepted/stored on `DPIEngineConfig` without emitting extra log output.
+- **Threading / GIL**: The pipeline mirrors the C++ multi-threaded architecture using Python's `threading` module, so on standard CPython CPU-bound packet inspection runs concurrently rather than in true multi-core parallel.
+
 ## Attribution
 
 Python port of [perryvegehan/Packet_analyzer](https://github.com/perryvegehan/Packet_analyzer).
